@@ -4,7 +4,7 @@ using Debug = UnityEngine.Debug;
 
 namespace tcDahn
 {
-    public class DDebug : MonoBehaviour
+    public static class DDebug
     {
         [Conditional("UNITY_EDITOR"), Conditional("DEVELOPMENT_BUILD")]
         public static void Log(object message)

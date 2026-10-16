@@ -17,12 +17,12 @@ namespace tcDahn
             RegisterTick();
         }
 
-        private void OnEnable()
+        protected virtual void OnEnable()
         {
             if (_isStarted) RegisterTick();
         }
 
-        private void OnDisable()
+        protected virtual void OnDisable()
         {
             if (_isStarted) UnregisterTick();
         }

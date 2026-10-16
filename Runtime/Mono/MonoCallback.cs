@@ -17,19 +17,6 @@ namespace tcDahn
         public event Action EventApplicationQuit;
         public event Action<Scene, Scene> EventActiveSceneChanged;
 
-        public static MonoCallback SafeInstance
-        {
-            get
-            {
-                if (!HasInstance)
-                {
-                    var go = new GameObject("[MonoCallback]");
-                    return go.AddComponent<MonoCallback>();
-                }
-                return Instance;
-            }
-        }
-
         protected override void Awake()
         {
             base.Awake();

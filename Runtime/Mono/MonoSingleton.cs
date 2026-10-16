@@ -4,7 +4,7 @@ using UnityEngine;
 namespace tcDahn
 {
     [DefaultExecutionOrder(-50)]
-    public abstract class MonoSingleton<T> : MonoBehaviour where T : MonoSingleton<T>
+    public abstract class MonoSingleton<T> : MonoBase where T : MonoSingleton<T>
     {
         protected abstract bool PersistAcrossScenes { get; }
 
@@ -26,6 +26,18 @@ namespace tcDahn
             }
         }
 
+        public static T SafeInstance
+        {
+            get
+            {
+                if (IsDestroyed)
+                    return null;
+
+                if (Instance == null)
+                    new GameObject($"[Singleton] {typeof(T).Name}").AddComponent<T>();
+                return _instance;
+            }
+        }
 
         #region MonoBehavior
         protected virtual void Awake()
@@ -37,12 +49,12 @@ namespace tcDahn
 
                 if (PersistAcrossScenes)
                 {
-                    DontDestroyOnLoad(gameObject);
+                    DontDestroyOnLoad(GameObjectCached);
                 }
             }
             else if (_instance != this)
             {
-                Destroy(gameObject);
+                Destroy(GameObjectCached);
             }
         }
 
