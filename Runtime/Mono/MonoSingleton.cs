@@ -33,8 +33,9 @@ namespace tcDahn
                 if (IsDestroyed)
                     return null;
 
+                // Assign here rather than rely on Awake: in edit mode AddComponent does not run Awake (as in LazyCoder)
                 if (Instance == null)
-                    new GameObject($"[Singleton] {typeof(T).Name}").AddComponent<T>();
+                    _instance = new GameObject($"[Singleton] {typeof(T).Name}").AddComponent<T>();
                 return _instance;
             }
         }
