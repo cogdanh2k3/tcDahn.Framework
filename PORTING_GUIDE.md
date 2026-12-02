@@ -2,17 +2,30 @@
 
 ## Context
 Repo LazyCoder (Core, Data, SO, AnimationSequencer) đã private → không cài lại được qua git URL.
-Source vẫn còn trong `C:\tc_Unity\Projects\steal-an-egg\Library\PackageCache\lazycoder.*` — giấy phép **MIT**
-→ được phép copy/sửa, **bắt buộc giữ ghi công**. Cache này **mất** khi xóa dòng `lazycoder.*` khỏi manifest
-hoặc xóa thư mục Library → phải backup trước tiên.
+Source (bản mới nhất steal-an-egg đang dùng) đã backup ở `C:\tc_Unity\Backup\LazyCoder` + `LazyCoder.zip` — giấy phép **MIT**
+→ được phép copy/sửa, **bắt buộc giữ ghi công**.
 
 Quyết định đã chốt:
 - **Chỉ bổ sung phần thiếu** — giữ code tcDahn hiện có, thêm những gì LazyCoder có mà tcDahn chưa có.
-- Module: **Core, Data, SO, AnimationSequencer**.
+- Module: **Core (gồm Inspector), Data, SO, AnimationSequencer**.
+- **Không phụ thuộc Odin**: LazyCoder bản mới đã thay Odin bằng hệ Inspector riêng (`LazyCoder.Inspector`) → tcDahn port theo.
 - **1 package, nhiều asmdef**; asmdef phụ thuộc bên thứ 3 chỉ compile khi project có thư viện đó.
 - Data: **JSON mặc định + MemoryPack tùy chọn** (define `TCDAHN_MEMORYPACK`), root folder đổi được.
 - **Dùng được 2 cách**: cài như UPM package, hoặc copy nguyên thư mục vào `Assets/` của project khác (xem mục bên dưới).
-- Ngoài phạm vi: migrate steal-an-egg sang framework (làm sau).
+- Ngoài phạm vi: migrate steal-an-egg sang framework (làm sau — checklist ở cuối file).
+
+## Trạng thái (cập nhật 2026-12-02)
+| Bước | Trạng thái |
+|---|---|
+| 0. Backup + ghi công | ✅ Xong (backup bản mới, có zip; `THIRD_PARTY_NOTICES.md`, `LICENSE`, `"license"` đã có) |
+| 1. `package.json`, asmdef | ❌ `"unity"` vẫn `2022.3`; `tcDahn.Editor.asmdef` vẫn `excludePlatforms: ["Editor"]` + reference GUID |
+| 2. Core: vá file đã có | ⚠️ MonoBase virtual, MonoSingleton.SafeInstance/MonoBase, MonoCallback, DDebug static: xong. Còn: MonoTick, overload DDebug, 9 method Transform |
+| 3. Core: file mới | ❌ |
+| 3b. Inspector | ❌ |
+| 4. Data | ❌ (vẫn JSON vào gốc `persistentDataPath`, thêm `.json`, `typeof(T).Name`, chưa có `Init()`, `DataAutoSave` còn) |
+| 5. SO | ❌ |
+| 6. AnimationSequencer | ❌ |
+| 7. Verification | ❌ |
 
 ## Hai cách cài đặt (cùng một thư mục, không cần bản build riêng)
 Unity coi thư mục có `package.json` + asmdef + `.meta` là package khi nằm trong `Packages/`/manifest,
@@ -45,28 +58,35 @@ vào `Assets/tcDahn.Framework/`. Copy **kèm `.meta`** để giữ GUID.
 8. `versionDefines` (TCDAHN_UNITASK, TCDAHN_ADDRESSABLES) kiểm tra package có trong project, nên
    hoạt động như nhau ở cả 2 cách.
 
-Quy ước port: `namespace LazyCoder.Core/Data` → `tcDahn`; `LazyCoder.SO` → `tcDahn.SO`;
-`LazyCoder.AnimationSequencer` → `tcDahn.AnimationSequencer`; `LzDebug` → `DDebug`; `LzValue` → `DValue`;
-define `LAZYCODER_*` → `TCDAHN_*`; menu `"LazyCoder/..."` → `"tcDahn/..."`. Đầu mỗi file port thêm 1 dòng:
-`// Ported from LazyCoder (MIT) — see THIRD_PARTY_NOTICES.md`.
+Quy ước port: `namespace LazyCoder.Core/Data` → `tcDahn`; `LazyCoder.Core.Editor` → `tcDahn.Editor`;
+`LazyCoder.Inspector` → `tcDahn.Inspector`; `LazyCoder.Inspector.Editor` → `tcDahn.Inspector.Editor`;
+`LazyCoder.SO` → `tcDahn.SO`; `LazyCoder.AnimationSequencer` → `tcDahn.AnimationSequencer`;
+`LzDebug` → `DDebug`; `LzValue` → `DValue`; define `LAZYCODER_*` → `TCDAHN_*`; menu `"LazyCoder/..."` → `"tcDahn/..."`.
+Đầu mỗi file port thêm 1 dòng: `// Ported from LazyCoder (MIT) — see THIRD_PARTY_NOTICES.md`.
 
-Đường dẫn viết tắt: `FW` = `C:\tc_Unity\Packages\tcDahn.Framework`, `LC` = thư mục backup ở bước 0.
+Đường dẫn viết tắt: `FW` = `C:\tc_Unity\Packages\tcDahn.Framework`, `LC` = `C:\tc_Unity\Backup\LazyCoder`.
+**Chỉ port từ các thư mục bản mới** (bản cũ vẫn nằm cạnh trong `LC`, không dùng):
+
+| Package | Thư mục trong `LC` | .cs / tổng file |
+|---|---|---|
+| Core | `lazycoder.unity.core@afb90016fb01` | 47 / 127 |
+| Data | `lazycoder.unity.data@96187f096ac5` | 3 / 15 |
+| SO | `lazycoder.unity.so@89188390ee2e` | 3 / 18 |
+| AnimationSequencer | `lazycoder.unity.animationsequencer@4096eb582cef` | 17 / 47 |
+
+Bản cũ (`core@41fc5a03a3db`, `so@14ea660e895e`, `animationsequencer@d1ff1fb1dc98`) còn dùng Odin, chưa có Inspector/MonoTick.
 
 ---
 
-## Bước 0 — Backup + ghi công
-1. Backup ra `LC` = `C:/tc_Unity/Backup/LazyCoder` (ngoài mọi project Unity và ngoài FW — nằm trong `Assets/` sẽ trùng asmdef `LazyCoder.Core`):
-   `mkdir -p C:/tc_Unity/Backup/LazyCoder` → `cp -r C:/tc_Unity/Projects/steal-an-egg/Library/PackageCache/lazycoder.* C:/tc_Unity/Backup/LazyCoder/`
-   → thêm bản zip: `Compress-Archive -Path C:/tc_Unity/Backup/LazyCoder/* -DestinationPath C:/tc_Unity/Backup/LazyCoder.zip`.
-   **Chưa** xóa `lazycoder.*` khỏi manifest steal-an-egg.
-2. Tạo `FW/THIRD_PARTY_NOTICES.md`: bảng package gốc → phần dùng → copyright
-   (Core **(c) 2023**, Data/SO/AnimationSequencer **(c) 2025** LazyCoder), link repo cũ, toàn văn MIT copy từ `LC/lazycoder.unity.core*/LICENSE`.
-3. (Tùy chọn, nếu public) `FW/LICENSE`: copy LICENSE LazyCoder, đổi dòng thành `Copyright (c) 2026 tcDahn`; `package.json` thêm `"license": "MIT"`.
-4. Commit `[Add] License notices` (kèm `.meta` nếu Unity đã tạo).
-→ verify: `LC/` có đủ 4 thư mục — core 33 .cs/97 file, data 3/15, so 3/18, animationsequencer 17/47; FW có commit chứa `THIRD_PARTY_NOTICES.md`.
+## Bước 0 — Backup + ghi công ✅
+1. Backup: `LC` (4 thư mục bản mới ở bảng trên + bản cũ) và `C:\tc_Unity\Backup\LazyCoder.zip` — đã khớp 100% với `steal-an-egg/Library/PackageCache`.
+   Từ giờ có thể xóa `lazycoder.*` khỏi manifest steal-an-egg / xóa `Library` mà không mất source.
+2. `FW/THIRD_PARTY_NOTICES.md`: bảng package gốc → phần dùng → copyright
+   (Core **(c) 2023**, Data/SO/AnimationSequencer **(c) 2025** LazyCoder), link repo cũ, toàn văn MIT.
+3. `FW/LICENSE` + `package.json` `"license": "MIT"`.
 
 ## Bước 1 — Sửa nền tảng package (`package.json`, asmdef)
-- `FW/package.json`: `"unity": "6000.0"`, thêm `"license": "MIT"`, `"samples"` không cần.
+- `FW/package.json`: `"unity": "6000.0"`.
 - `FW/Editor/tcDahn.Editor.asmdef` **đang sai**: `excludePlatforms: ["Editor"]` → compile mọi nơi *trừ* Editor (vào cả build!). Sửa:
   ```json
   { "name": "tcDahn.Editor", "rootNamespace": "tcDahn.Editor",
@@ -74,16 +94,17 @@ define `LAZYCODER_*` → `TCDAHN_*`; menu `"LazyCoder/..."` → `"tcDahn/..."`. 
     "autoReferenced": true }
   ```
 - `FW/Runtime/tcDahn.asmdef`: **giữ nguyên**. Bỏ ALINE (asset trả phí, chỉ `MonoBaseGizmos` dùng; steal-an-egg không có ALINE và không dùng `MonoBaseGizmos`).
-  Cần lại sau này: thêm `versionDefines` `com.arongranberg.aline` → `TCDAHN_ALINE` + `"references": ["ALINE"]`, rồi port `MonoBaseGizmos.cs` từ backup.
+  Cần lại sau này: thêm `versionDefines` `com.arongranberg.aline` → `TCDAHN_ALINE` + `"references": ["ALINE"]`, rồi port `MonoBaseGizmos.cs` (bản mới cũng dùng MonoTick).
 
 ## Bước 2 — Core: vá file đã có
 | File | Việc làm |
 |---|---|
-| `Runtime/Mono/MonoBase.cs` | `private void OnEnable/OnDisable` → `protected virtual` (subclass override được, như LazyCoder). |
-| `Runtime/Mono/MonoSingleton.cs` | Thêm `public static T SafeInstance` (nếu `Instance == null` và chưa `IsDestroyed` → `new GameObject($"[Singleton] {typeof(T).Name}").AddComponent<T>()`). Đổi base `MonoBehaviour` → `MonoBase` để có `GameObjectCached` như LazyCoder. |
-| `Runtime/Mono/MonoCallback.cs` | Xóa property `SafeInstance` riêng (đã có ở base). |
-| `Runtime/Diagnostics/DDebug.cs` | `public class DDebug : MonoBehaviour` → `public static class DDebug`. Thêm từ `LzDebug`: tham số `Color? color`, overload `Log(header, msg)`, `Log<T>(msg)` (header = `typeof(T).Name`), tương tự cho Warning/Error, `LogException`, bảng màu header cache theo tên. Giữ `[Conditional("UNITY_EDITOR"), Conditional("DEVELOPMENT_BUILD")]`. Lưu ý: LazyCoder dùng `Color.softRed/yellowNice/...` (API Unity 6.3) — nếu cần chạy Unity cũ hơn thì thay bằng `new Color(...)`. |
-| `Runtime/Extensions/ExtensionTransform.cs` | Thêm 9 method thiếu (copy từ `LC/.../ExtensionsTransform.cs`): `DestroyChildren`, `DestroyChildrenImmediate`, `GetUIPosition`, `RecursiveAction`, `RecursiveAction<T>`, `SetActiveChildren`, `SetLayersRecursively`, `Sort`, `SortAlphabetically`. |
+| `Runtime/Mono/MonoBase.cs` | ✅ `OnEnable/OnDisable` đã `protected virtual`. ❌ **Thay cơ chế tick bằng MonoTick** (copy `LC/core/Runtime/Mono/MonoBase.cs`): implement `IMonoTick`, chỉ đăng ký phase mà class con override (`MonoTick.GetPhases(GetType(), typeof(MonoBase))`), đăng ký qua `MonoCallback.SafeInstance.Register(this, phases)`. Lý do: hiện **mọi** MonoBase (kể cả mọi MonoSingleton và chính MonoCallback) đều `+=` 3 event mỗi lần Start/OnEnable → gọi Tick rỗng mỗi frame, và mỗi `+=`/`-=` copy cả invocation list (tốn khi pooling). `TransformCached/GameObjectCached` dùng `if (!_x)` thay `??=` (`??=` bỏ qua null-check của UnityEngine.Object). |
+| `Runtime/Mono/MonoTick.cs` (mới) | Copy nguyên: `MonoTickPhase`, `IMonoTick`, `MonoTick`, `MonoTickList` (đều `internal`). |
+| `Runtime/Mono/MonoCallback.cs` | ✅ Đã bỏ `SafeInstance` riêng. ❌ Thêm 3 `MonoTickList` + `internal Register/Unregister(IMonoTick, MonoTickPhase)`; `Update/LateUpdate/FixedUpdate` chạy `list.Run()` trước rồi mới invoke event (giữ nguyên các `Event*` public). |
+| `Runtime/Mono/MonoSingleton.cs` | ✅ `SafeInstance` + base `MonoBase`. (Tùy chọn) LazyCoder log lỗi khi truy cập `Instance` sau khi đã destroy; tcDahn trả `null` im lặng — giữ nguyên cũng được. |
+| `Runtime/Diagnostics/DDebug.cs` | ✅ Đã `static class`. ❌ Thêm từ `LzDebug`: tham số `Color? color`, overload `Log(header, msg)`, `Log<T>(msg)` (header = `typeof(T).Name`), tương tự cho Warning/Error, `LogException`, bảng màu header cache theo tên. Giữ `[Conditional("UNITY_EDITOR"), Conditional("DEVELOPMENT_BUILD")]`. Lưu ý: LazyCoder dùng `Color.softRed/yellowNice/...` (API Unity 6.3) — nếu cần chạy Unity cũ hơn thì thay bằng `new Color(...)`. |
+| `Runtime/Extensions/ExtensionTransform.cs` | ❌ Thêm 9 method thiếu (copy từ `LC/.../ExtensionsTransform.cs`): `DestroyChildren`, `DestroyChildrenImmediate`, `GetUIPosition`, `RecursiveAction`, `RecursiveAction<T>`, `SetActiveChildren`, `SetLayersRecursively`, `Sort`, `SortAlphabetically`. |
 | `Runtime/Patterns/StateMachine/*` | Đã khớp 100% với LazyCoder (chỉ khác whitespace) → **không đổi**. |
 | `Runtime/Patterns/EventBus/*` | Khớp → **không đổi**. |
 
@@ -106,6 +127,7 @@ Tất cả trong asmdef `tcDahn`:
       private T _value; ... }
   ```
   Sửa luôn chỗ `_value.Equals(value)` → `EqualityComparer<T>.Default.Equals(_value, value)` (bản gốc NullReference khi T là class và `_value == null`).
+- `Runtime/Inspector/MinMaxSliderAttribute.cs` (bản gốc namespace `LazyCoder.Core` → `tcDahn`) + drawer `Editor/MinMaxSliderDrawer.cs` (asmdef `tcDahn.Editor`).
 - `Presets/` (5 preset import audio BGM/SFX): copy nguyên cả `.meta`.
 
 Asmdef mới **`Runtime/Async/tcDahn.Async.asmdef`** (cần UniTask + Addressables):
@@ -117,11 +139,29 @@ Asmdef mới **`Runtime/Async/tcDahn.Async.asmdef`** (cần UniTask + Addressabl
     { "name": "com.cysharp.unitask", "expression": "", "define": "TCDAHN_UNITASK" },
     { "name": "com.unity.addressables", "expression": "", "define": "TCDAHN_ADDRESSABLES" } ] }
 ```
-Chứa: `GameObjectAutoDestruct.cs` (bỏ attribute Odin hoặc bọc `#if ODIN_INSPECTOR`), `LifetimeBindingAddressable.cs`.
+Chứa: `GameObjectAutoDestruct.cs` (bản mới đã bỏ Odin, dùng `LazyCoder.Inspector` → đổi `using tcDahn.Inspector;`), `LifetimeBindingAddressable.cs`.
 
 Editor (`FW/Editor/`, asmdef `tcDahn.Editor`): `EditorFileBrowser.cs`, `EditorUtilities.cs` (menu → `tcDahn/...`; "Clear Game Data" xóa `persistentDataPath/<DataFileHandler.RootFolderName>`).
 
 → verify: Unity compile 0 lỗi.
+
+## Bước 3b — Inspector (thay Odin; steal-an-egg dùng ở ~25 file)
+steal-an-egg dùng: `[ShowIf]` ×40, `[Button]` ×11, `[LabelText]`, `[Preview]`; AnimationSequencer dùng thêm `[HorizontalGroup]`, `[Group]`, `[Title]`.
+Thiếu bước này → steal-an-egg **không compile** khi gỡ LazyCoder.
+
+- **Runtime** (asmdef `tcDahn`, namespace `tcDahn.Inspector`):
+  `Runtime/Inspector/InspectorAttributes.cs` (`Title`, `Button`, `ReadOnly`, `Required`, `AssetsOnly`, `ShowIf`, `HideIf`, `LabelText`, `LabelWidth`, `OnValueChanged`, `ValidateInput`, `Preview`, `InlineEditor`, `ShowInInspector`)
+  và `Runtime/Inspector/InspectorGroupAttributes.cs` (`Group`, `BoxGroup`, `FoldoutGroup`, `HorizontalGroup`, `TabGroup`).
+  Các attribute này cố ý **không** kế thừa `PropertyAttribute` (để xếp chồng được) → giữ nguyên.
+- **Editor** (asmdef `tcDahn.Editor`, namespace `tcDahn.Inspector.Editor`), copy 9 file từ `LC/core/Runtime/Editor/Inspector/` (~1.760 dòng) vào `FW/Editor/Inspector/`:
+  `InspectorBuilder`, `InspectorEditor`, `InspectorElements`, `InspectorGroupTree`, `InspectorListElement`,
+  `InspectorManagedReferenceElement`, `InspectorReflection`, `InspectorTypeDropdown`, `InspectorValueField`.
+  Chỉ dùng UnityEditor/UIElements, không cần package ngoài.
+- `InspectorEditor` là `[CustomEditor(typeof(MonoBehaviour/ScriptableObject), true, isFallback = true)]` → áp cho mọi script không có editor riêng.
+  Phải giữ `public` (AnimationSequencer Editor kế thừa).
+- Lưu ý: project có cả Odin thì 2 fallback editor tranh nhau — nếu gặp, bọc `InspectorEditor` bằng `#if !ODIN_INSPECTOR`.
+
+→ verify: compile 0 lỗi; mở 1 SO/MonoBehaviour có `[ShowIf]`, `[Button]` → hiện/ẩn và bấm nút đúng.
 
 ## Bước 4 — Data (`Runtime/Data/`, vẫn trong asmdef `tcDahn`)
 1. **Mới** `DataSerializer.cs`:
@@ -138,14 +178,22 @@ Editor (`FW/Editor/`, asmdef `tcDahn.Editor`): `EditorFileBrowser.cs`, `EditorUt
    ```
    Không dùng BinaryFormatter (bản LazyCoder fallback) — deprecated, có lỗ hổng deserialize.
 2. **Viết lại** `DataFileHandler.cs` theo API LazyCoder: `public static string RootFolderName = "tcDahn.Data";`
-   `SaveToDevice/LoadFromDevice/DeleteInDevice/DeleteAllInDevice`, `SaveToProject/LoadFromProject/DeleteInProject`, `Load<T>(TextAsset)`; mọi thao tác file bọc try/catch + `DDebug.LogError`; tạo thư mục trước khi ghi. (Hiện `RootFolderName`/`GetDevicePath` khai báo nhưng không dùng, file ghi thẳng vào gốc persistentDataPath — đây là bug.)
+   `SaveToDevice/LoadFromDevice/DeleteInDevice/DeleteAllInDevice`, `SaveToProject/LoadFromProject/DeleteInProject`, `Load<T>(TextAsset)`; mọi thao tác file bọc try/catch + `DDebug.LogError`; tạo thư mục trước khi ghi.
+   **Không thêm đuôi file** (LazyCoder lưu `<RootFolderName>/<key>` không có đuôi; hiện tcDahn thêm `.json` → không đọc được save cũ).
+   (Hiện `RootFolderName`/`GetDevicePath` khai báo nhưng không dùng, file ghi thẳng vào gốc persistentDataPath — đây là bug.)
 3. **Sửa** `DataBlock.cs`:
-   - key file: `typeof(T).Name` → `typeof(T).ToString()` (khớp LazyCoder).
-   - Thêm `protected virtual void Init()`; trong `Init` đăng ký `MonoCallback.SafeInstance` Pause(true)/Focus(false)/Quit → `Save()`; bỏ qua nếu `MonoCallback.IsDestroyed` (tránh tạo lại GameObject khi thoát Play Mode).
+   - key file: `typeof(T).Name` → `typeof(T).ToString()` (khớp LazyCoder, vd `Game.DataCage`).
+   - Thêm `protected virtual void Init()` — **giữ đúng tên + `protected`**: `SaveProfile` của steal-an-egg gọi `Init` qua reflection với `BindingFlags.Instance | BindingFlags.NonPublic`.
+     Trong `Init` đăng ký `MonoCallback.SafeInstance` Pause(true)/Focus(false)/Quit → `Save()`; bỏ qua nếu `MonoCallback.IsDestroyed` (tránh tạo lại GameObject khi thoát Play Mode).
    - `Instance` getter gọi `_instance.Init()` sau khi load/tạo mới.
+   - `Save()` lưu `Instance` (không phải `_instance`) như LazyCoder — tránh ghi `null` khi chưa truy cập lần nào.
    - Lưu ý cho người dùng: lớp con phải `[Serializable]` (JSON) hoặc `[MemoryPackable] partial` (MemoryPack).
 4. **Xóa** `DataAutoSave.cs` (+ `.meta`) — thay bằng MonoCallback.
-5. Bật MemoryPack trong project: Player Settings > Scripting Define Symbols thêm `TCDAHN_MEMORYPACK` (MemoryPack cài bằng NuGet DLL nên versionDefines không tự phát hiện được). Project nào cần đọc save LazyCoder cũ: gọi `DataFileHandler.RootFolderName = "LazyCoder.Data";` ở `[RuntimeInitializeOnLoadMethod(BeforeSceneLoad)]`.
+5. Bật MemoryPack trong project: Player Settings > Scripting Define Symbols thêm `TCDAHN_MEMORYPACK` (MemoryPack cài bằng NuGet DLL nên versionDefines không tự phát hiện được).
+6. **Tương thích save LazyCoder cũ** (quan trọng với game đã phát hành):
+   - LazyCoder.Data tự bật `LAZYCODER_MEMORYPACK` qua `versionDefines` khi project có **UniTask** (không phải MemoryPack) → mọi project có UniTask đang lưu bằng MemoryPack.
+   - File nằm ở `persistentDataPath/LazyCoder.Data/<typeof(T).ToString()>`.
+   - Project đó phải: thêm define `TCDAHN_MEMORYPACK` **và** gọi `DataFileHandler.RootFolderName = "LazyCoder.Data";` ở `[RuntimeInitializeOnLoadMethod(BeforeSceneLoad)]`. Thiếu 1 trong 2 → người chơi mất dữ liệu.
 
 → verify: test bước 7.
 
@@ -153,15 +201,17 @@ Editor (`FW/Editor/`, asmdef `tcDahn.Editor`): `EditorFileBrowser.cs`, `EditorUt
 - `Runtime/SO/tcDahn.SO.asmdef`: `references: ["tcDahn"]`, namespace `tcDahn.SO`.
   - `ScriptableObjectSingleton.cs`: giữ đường dẫn `Resources/ScriptableObjectSingleton/{typeof(T)}` (tương thích asset cũ như `Game.GameDatabaseSO`); trong Editor tự tạo asset nếu thiếu.
   - `ScriptableObjectHelper.cs` (`#if UNITY_EDITOR`), log → `DDebug`.
-- `Editor/SO/tcDahn.SO.Editor.asmdef`: `references: ["tcDahn", "tcDahn.SO"]`, `includePlatforms: ["Editor"]`, `defineConstraints: ["ODIN_INSPECTOR"]` (Odin tự thêm define này; DLL Sirenix auto-referenced).
-  - `ScriptableObjectEditorCreateWindow.cs` (OdinEditorWindow, menu `Assets/Create/Scriptable Object`).
+- `Editor/SO/tcDahn.SO.Editor.asmdef`: `references: []` (như bản gốc; thêm `"tcDahn"` nếu đổi log sang `DDebug`), `includePlatforms: ["Editor"]`, **không** `defineConstraints`.
+  - `ScriptableObjectEditorCreateWindow.cs`: bản mới là `EditorWindow` thường (không còn Odin), menu `Assets/Create/Scriptable Object`.
 
 ## Bước 6 — AnimationSequencer
-- `AnimationSequencer/Runtime/tcDahn.AnimationSequencer.asmdef`: `references: ["tcDahn", "DOTween.Modules"]`, `defineConstraints: ["ODIN_INSPECTOR"]`.
+- `AnimationSequencer/Runtime/tcDahn.AnimationSequencer.asmdef`: `references: ["tcDahn", "DOTween.Modules"]`, `defineConstraints: ["DOTWEEN"]`
+  (DOTween tự thêm define `DOTWEEN` khi Setup; bản mới **không** cần Odin — dùng `tcDahn.Inspector`).
   Copy `AnimationSequence.cs` + 16 file `Step/*`.
-- `AnimationSequencer/Editor/tcDahn.AnimationSequencer.Editor.asmdef`: `references: ["tcDahn.AnimationSequencer", "DOTweenEditor"]` (kiểm tra tên asmdef DOTween Editor thực tế trong project), `includePlatforms: ["Editor"]`, `defineConstraints: ["ODIN_INSPECTOR"]`. Copy `AnimationSequenceEditor.cs`.
-- Yêu cầu project: DOTween đã "Create ASMDEF" (Tools > Demigiant > DOTween Utility Panel). steal-an-egg đã có `DOTween.Modules.asmdef`.
-- **Không** giữ GUID script cũ → prefab dùng AnimationSequence của LazyCoder sẽ mất reference (steal-an-egg hiện không có prefab/scene nào dùng, đã kiểm tra).
+- `AnimationSequencer/Editor/tcDahn.AnimationSequencer.Editor.asmdef`: `references: ["tcDahn", "tcDahn.Editor", "tcDahn.AnimationSequencer"]`, `includePlatforms: ["Editor"]`, `defineConstraints: ["DOTWEEN"]`.
+  Copy `AnimationSequenceEditor.cs` (`AnimationSequenceInspector : InspectorEditor`, dùng `DG.DOTweenEditor` — DLL precompiled auto-referenced, bản gốc không khai báo trong asmdef).
+- Yêu cầu project: DOTween đã "Create ASMDEF" (Tools > Demigiant > DOTween Utility Panel). steal-an-egg đã có `DOTween.Modules.asmdef` và define `DOTWEEN` (Android, iPhone, Standalone, WebGL).
+- **Không** giữ GUID script cũ → prefab dùng AnimationSequence của LazyCoder sẽ mất reference (steal-an-egg không có prefab/scene/asset nào tham chiếu `AnimationSequence`, `GameObjectAutoDestruct`, `MonoCallback` — đã kiểm tra).
 
 ## Bước 7 — Verification
 1. Kiểm tra **cả 2 cách cài** trên 2 project Unity 6 trống:
@@ -170,13 +220,34 @@ Editor (`FW/Editor/`, asmdef `tcDahn.Editor`): `EditorFileBrowser.cs`, `EditorUt
    Cả 2 phải compile 0 lỗi, menu `tcDahn/...` hiện ra, test chạy được; ở B, build Player không chứa code Editor/test.
    Thêm vào checklist: `grep -rn "Packages/com.tcdahn\|Assets/tcDahn"` trong FW phải ra 0 kết quả.
 2. Qua unityMCP `refresh_unity` + `read_console` (errors): 0 lỗi ở
-   (a) project trống (chỉ `tcDahn`, `tcDahn.Editor`, `tcDahn.SO` compile; Async/SO.Editor/AnimationSequencer tự tắt),
-   (b) có UniTask + Addressables + DOTween + Odin → tất cả asmdef compile,
+   (a) project trống (chỉ `tcDahn`, `tcDahn.Editor`, `tcDahn.SO`, `tcDahn.SO.Editor` compile; Async/AnimationSequencer tự tắt),
+   (b) có UniTask + Addressables + DOTween → tất cả asmdef compile,
    (c) bật `TCDAHN_MEMORYPACK`.
 3. Thêm `FW/Tests/Runtime/tcDahn.Tests.asmdef` (EditMode) + test:
    - `DataBlock` save → reset `_instance` → load ra đúng giá trị (chạy cả JSON và MemoryPack).
-   - `DataFileHandler.RootFolderName` đổi → file nằm đúng thư mục.
+   - `DataFileHandler.RootFolderName` đổi → file nằm đúng thư mục, không có đuôi.
    - `MonoSingleton.SafeInstance` gọi 2 lần → đúng 1 GameObject.
    - `DValue<T>` chỉ bắn `EventValueChanged` khi giá trị đổi; không lỗi khi `_value == null`.
+   - `MonoTick.GetPhases`: class không override `Tick` → `None`; override `Tick` → chỉ `Update`.
    Chạy bằng `run_tests`.
-4. Commit theo từng bước trong repo FW: `[Fix] Editor asmdef`, `[Update] Mono`, `[Add] Extensions`, `[Update] Data`, `[Add] SO`, `[Add] AnimationSequencer`, `[Add] Tests`.
+4. Commit theo từng bước trong repo FW: `[Fix] Editor asmdef`, `[Update] Mono`, `[Add] Extensions`, `[Add] Inspector`, `[Update] Data`, `[Add] SO`, `[Add] AnimationSequencer`, `[Add] Tests`.
+
+---
+
+## Phụ lục — Migrate steal-an-egg (làm sau, ngoài phạm vi FW)
+API steal-an-egg đang dựa vào — tcDahn phải giữ đúng chữ ký:
+- `DataBlock<T>.Instance / Save() / Delete()`, `protected virtual void Init()`.
+- `DataFileHandler.LoadFromDevice<T>(string)`, `SaveToDevice(data, string)` (`SaveProfile.cs`).
+- `MonoCallback.SafeInstance / IsDestroyed / EventApplicationPause / EventApplicationFocus / EventApplicationQuit` (`SaveProfile.cs`, `EditorFastPlayBootstrap.cs`).
+- `MonoSingleton<T>` với `protected abstract bool PersistAcrossScenes` (`IAPController.cs`).
+- `LzValue<T>` → `DValue<T>` (`DataIAP.cs`).
+- `ScriptableObjectSingleton<T>` (`GameDatabaseSO`, `AlienEventSO`, `DragonEventSO`, `BreakConfigSO`, `JumpConfigSO`; `TreadmillUpgradeSO` chỉ có `using LazyCoder.SO;` thừa).
+
+Checklist:
+1. FW xong bước 0–7.
+2. Thêm define `TCDAHN_MEMORYPACK` + set `DataFileHandler.RootFolderName = "LazyCoder.Data"` (Bước 4.6).
+3. Đổi `using` trong ~57 file: `LazyCoder.Data`/`LazyCoder.Core` → `tcDahn`, `LazyCoder.SO` → `tcDahn.SO`, `LazyCoder.Inspector` → `tcDahn.Inspector`.
+   Thêm 2 chỗ viết đầy đủ `[LazyCoder.Inspector.Button]`: `BonusSpeedPopup.cs`, `NativeSideLayout.cs`. Bỏ `using LazyCoder;` ở `AdsHelper.cs`.
+4. `LzValue` → `DValue`.
+5. Xóa 4 dòng `lazycoder.*` khỏi `Packages/manifest.json`, thêm `com.tcdahn.framework`.
+6. Verify: compile 0 lỗi; chạy game với save cũ → dữ liệu còn nguyên.
