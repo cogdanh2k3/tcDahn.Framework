@@ -2,12 +2,12 @@
     "name": "tcDahn.Editor",
     "rootNamespace": "tcDahn.Editor",
     "references": [
-        "GUID:c256f3101ef46a24ebf6ae183ec95ee1"
+        "tcDahn"
     ],
-    "includePlatforms": [],
-    "excludePlatforms": [
+    "includePlatforms": [
         "Editor"
     ],
+    "excludePlatforms": [],
     "allowUnsafeCode": false,
     "overrideReferences": false,
     "precompiledReferences": [],

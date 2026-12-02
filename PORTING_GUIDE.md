@@ -18,7 +18,7 @@ Quyết định đã chốt:
 | Bước | Trạng thái |
 |---|---|
 | 0. Backup + ghi công | ✅ Xong (backup bản mới, có zip; `THIRD_PARTY_NOTICES.md`, `LICENSE`, `"license"` đã có) |
-| 1. `package.json`, asmdef | ❌ `"unity"` vẫn `2022.3`; `tcDahn.Editor.asmdef` vẫn `excludePlatforms: ["Editor"]` + reference GUID |
+| 1. `package.json`, asmdef | ✅ `"unity": "6000.3"`; `tcDahn.Editor.asmdef` chỉ Editor, reference theo tên |
 | 2. Core: vá file đã có | ⚠️ MonoBase virtual, MonoSingleton.SafeInstance/MonoBase, MonoCallback, DDebug static: xong. Còn: MonoTick, overload DDebug, 9 method Transform |
 | 3. Core: file mới | ❌ |
 | 3b. Inspector | ❌ |
@@ -85,15 +85,17 @@ Bản cũ (`core@41fc5a03a3db`, `so@14ea660e895e`, `animationsequencer@d1ff1fb1d
    (Core **(c) 2023**, Data/SO/AnimationSequencer **(c) 2025** LazyCoder), link repo cũ, toàn văn MIT.
 3. `FW/LICENSE` + `package.json` `"license": "MIT"`.
 
-## Bước 1 — Sửa nền tảng package (`package.json`, asmdef)
-- `FW/package.json`: `"unity": "6000.0"`.
+## Bước 1 — Sửa nền tảng package (`package.json`, asmdef) ✅
+- `FW/package.json`: `"unity": "6000.3"` (steal-an-egg và tcDahnFramework đều chạy 6000.3.13f1; `DDebug` port dùng `Color.softRed/...` là API 6.3).
 - `FW/Editor/tcDahn.Editor.asmdef` **đang sai**: `excludePlatforms: ["Editor"]` → compile mọi nơi *trừ* Editor (vào cả build!). Sửa:
   ```json
   { "name": "tcDahn.Editor", "rootNamespace": "tcDahn.Editor",
     "references": ["tcDahn"], "includePlatforms": ["Editor"], "excludePlatforms": [],
     "autoReferenced": true }
   ```
-- `FW/Runtime/tcDahn.asmdef`: **giữ nguyên**. Bỏ ALINE (asset trả phí, chỉ `MonoBaseGizmos` dùng; steal-an-egg không có ALINE và không dùng `MonoBaseGizmos`).
+- `FW/Runtime/tcDahn.asmdef`: **giữ nguyên**, không thêm reference bên thứ 3. `LazyCoder.Core.asmdef` reference TMP, Addressables, ResourceManager, UniTask, ALINE,
+  nhưng chỉ `GameObjectAutoDestruct`, `LifetimeBindingAddressable` (UniTask/Addressables) và `MonoBaseGizmos` (ALINE) dùng tới — steal-an-egg không dùng file nào trong số đó
+  (TMP thì không file Core nào dùng). Hai file Async để riêng trong `tcDahn.Async` (Bước 3). Bỏ ALINE (asset trả phí, chỉ `MonoBaseGizmos` dùng; steal-an-egg không có ALINE và không dùng `MonoBaseGizmos`).
   Cần lại sau này: thêm `versionDefines` `com.arongranberg.aline` → `TCDAHN_ALINE` + `"references": ["ALINE"]`, rồi port `MonoBaseGizmos.cs` (bản mới cũng dùng MonoTick).
 
 ## Bước 2 — Core: vá file đã có
