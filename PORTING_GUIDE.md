@@ -21,7 +21,7 @@ Quyết định đã chốt:
 | 0. Backup + ghi công | ✅ Xong (backup bản mới, có zip; `THIRD_PARTY_NOTICES.md`, `LICENSE`, `"license"` đã có) |
 | 1. `package.json`, asmdef | ✅ `"unity": "6000.3"`; `tcDahn.Editor.asmdef` chỉ Editor, reference theo tên |
 | 2. Core: vá file đã có | ✅ Code hiện có đủ cho steal-an-egg. MonoTick, overload DDebug, 9 method Transform: ⏭️ chưa port |
-| 3. Core: file mới | ✅ `DValue` (phần còn lại ⏭️ chưa port) |
+| 3. Core: file mới | ✅ `DValue`, `EditorUtilities` (menu `tcDahn/...`) (phần còn lại ⏭️ chưa port) |
 | 3b. Inspector | ✅ Đã port 11 file (compile offline OK; chưa thử hiển thị trong Unity) |
 | 4. Data | ✅ Compile offline OK (JSON + MemoryPack); test save/load thật trong Unity: Bước 7 |
 | 5. SO | ✅ Compile offline OK; chưa thử tạo asset/menu trong Unity |
@@ -153,7 +153,7 @@ Tất cả trong asmdef `tcDahn`:
 ```
 Chứa: `GameObjectAutoDestruct.cs` (bản mới đã bỏ Odin, dùng `LazyCoder.Inspector` → đổi `using tcDahn.Inspector;`), `LifetimeBindingAddressable.cs`.
 
-⏭️ Editor (`FW/Editor/`, asmdef `tcDahn.Editor`): `EditorFileBrowser.cs`, `EditorUtilities.cs` (menu → `tcDahn/...`; "Clear Game Data" xóa `persistentDataPath/<DataFileHandler.RootFolderName>`).
+✅ Editor (`FW/Editor/`, asmdef `tcDahn.Editor`): `EditorUtilities.cs` (menu → `tcDahn/...`; "Clear Game Data" chỉ xóa `persistentDataPath/<DataFileHandler.RootFolderName>`). Không port `EditorFileBrowser.cs`: "Open GameData Directory" dùng `EditorUtility.OpenWithDefaultApp`.
 
 → verify: Unity compile 0 lỗi.
 
